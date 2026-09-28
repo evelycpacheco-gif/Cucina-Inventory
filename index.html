@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="es">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <title>Cucina Inventory</title>
+        <link rel="preconnect" href="https://fonts.googleapis.com" />
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+        <link
+            href="https://fonts.googleapis.com/css2?family=Montserrat:ital,wght@0,400;0,500;0,600;0,700;0,800;1,500&display=swap"
+            rel="stylesheet"
+        />
+        <link rel="stylesheet" href="css/styles.css" />
+
+        <!-- Tailwind CSS v4 (Play CDN oficial para v4: cdn.tailwindcss.com sigue
+             siendo el CDN de v3 y no entiende @theme, por eso se usa este) -->
+        <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+        <style type="text/tailwindcss">
+            /*
+                Mapeo de tema para Tailwind v4.
+                IMPORTANTE: los VALORES de la paleta y la tipografía viven
+                únicamente en css/styles.css (:root). Este bloque no define
+                ningún color ni fuente nueva, solo le da nombre de utilidad
+                a lo que ya existe ahí (bg-primary, text-muted-foreground,
+                border-border, bg-overlay, etc.), porque el Play CDN de
+                Tailwind solo puede leer configuración de tema desde un
+                <style type="text/tailwindcss"> inline, no desde un archivo
+                .css externo.
+            */
+            @theme {
+                --font-sans: "Montserrat", ui-sans-serif, sans-serif, system-ui;
+
+                --color-background: var(--background);
+                --color-foreground: var(--foreground);
+                --color-card: var(--card);
+
+                --color-primary: var(--primary);
+                --color-primary-hover: var(--primary-hover);
+                --color-primary-foreground: var(--primary-foreground);
+
+                --color-secondary: var(--secondary);
+                --color-secondary-foreground: var(--secondary-foreground);
+
+                --color-muted: var(--muted);
+                --color-muted-foreground: var(--muted-foreground);
+
+                --color-accent: var(--accent);
+                --color-accent-foreground: var(--accent-foreground);
+
+                --color-destructive: var(--destructive);
+                --color-destructive-foreground: var(--destructive-foreground);
+                --color-destructive-bg: var(--destructive-bg);
+
+                --color-border: var(--border);
+                --color-input: var(--input);
+                --color-ring: var(--ring);
+
+                --color-sidebar: var(--sidebar);
+                --color-sidebar-border: var(--sidebar-border);
+
+                --color-overlay: var(--overlay);
+
+                --radius-DEFAULT: var(--radius);
+            }
+        </style>
+    </head>
+    <body class="font-sans bg-background text-foreground">
+        <div class="flex h-screen overflow-hidden">
+            <!-- fondo oscuro al abrir el menú en mobile -->
+            <div
+                id="sidebar-backdrop"
+                class="sidebar-backdrop md:hidden fixed inset-0 bg-overlay z-40"
+                aria-hidden="true"
+            ></div>
+
+            <!-- SIDEBAR -->
+            <aside
+                id="sidebar"
+                class="sidebar fixed md:static inset-y-0 left-0 w-[17rem] max-w-[82vw] md:max-w-none bg-sidebar border-r border-sidebar-border z-50 flex flex-col justify-between"
+            >
+                <div>
+                    <div
+                        class="flex items-center justify-between px-5 py-5 border-b border-sidebar-border"
+                    >
+                        <div class="flex items-center gap-3">
+                            <div
+                                class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0"
+                            >
+                                <img
+                                    src="assets/38ba4399-f4cf-43a4-a911-48c3ab4c1c7b.webp"
+                                    alt=""
+                                    srcset=""
+                                />
+                            </div>
+                            <div class="leading-tight">
+                                <p class="font-extrabold text-lg m-0">CUCINA</p>
+                                <p
+                                    class="font-extrabold text-lg m-0 text-primary"
+                                >
+                                    INVENTORY
+                                </p>
+                            </div>
+                        </div>
+                        <button
+                            id="sidebar-close"
+                            aria-label="Cerrar menú"
+                            class="md:hidden p-1 bg-transparent border-0 cursor-pointer"
+                        >
+                            <span id="icon-close"></span>
+                        </button>
+                    </div>
+
+                    <nav class="p-3 flex flex-col gap-1">
+                        <button
+                            class="nav-link active flex items-center gap-3 pl-4 pr-3 py-2.5 rounded font-semibold text-sm text-left border-l-4"
+                            data-nav="dashboard"
+                        >
+                            <span id="icon-home"></span> Inicio
+                        </button>
+                        <button
+                            class="nav-link flex items-center gap-3 pl-4 pr-3 py-2.5 rounded font-semibold text-sm text-left border-l-4"
+                            data-nav="inventario"
+                        >
+                            <span id="icon-package"></span> Inventario
+                        </button>
+                        <button
+                            class="nav-link flex items-center gap-3 pl-4 pr-3 py-2.5 rounded font-semibold text-sm text-left border-l-4"
+                            data-nav="registrar"
+                            data-role-gate="encargado"
+                        >
+                            <span id="icon-plus"></span> Registrar Insumo
+                        </button>
+                        <button
+                            class="nav-link flex items-center justify-between gap-3 pl-4 pr-3 py-2.5 rounded font-semibold text-sm text-left border-l-4"
+                            data-nav="alertas"
+                        >
+                            <span class="flex items-center gap-3"
+                                ><span id="icon-alert"></span> Alertas de
+                                Stock</span
+                            >
+                            <span
+                                id="alert-badge"
+                                class="text-[11px] font-extrabold px-2 py-0.5 rounded-full bg-destructive text-destructive-foreground"
+                                >0</span
+                            >
+                        </button>
+                    </nav>
+                </div>
+
+                <div class="p-3 border-t border-sidebar-border">
+                    <button
+                        id="logout-btn"
+                        class="nav-link flex items-center gap-3 pl-4 pr-3 py-2.5 rounded font-semibold text-sm text-left border-l-4 text-destructive"
+                    >
+                        <span id="icon-logout"></span> Cerrar sesión
+                    </button>
+                </div>
+            </aside>
+
+            <!-- MAIN -->
+            <main class="flex-1 flex flex-col min-w-0 overflow-hidden">
+                <!-- TOPBAR -->
+                <header
+                    class="h-16 shrink-0 flex items-center justify-between px-4 border-b border-border bg-card relative"
+                >
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <button
+                            id="hamburger-btn"
+                            aria-label="Abrir menú"
+                            class="md:hidden w-10 h-10 rounded-lg bg-muted border-0 flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                            <span id="icon-menu"></span>
+                        </button>
+                        <h1
+                            id="topbar-title"
+                            class="font-extrabold text-base m-0 truncate"
+                        >
+                            Inicio
+                        </h1>
+                    </div>
+
+                    <div class="flex items-center gap-3 shrink-0">
+                        <div
+                            id="role-switch"
+                            class="hidden md:flex items-center gap-0.5 text-[11px] bg-muted rounded-lg p-1"
+                        >
+                            <button
+                                id="role-encargado-btn"
+                                class="border-0 px-2.5 py-1.5 rounded-md font-bold cursor-pointer bg-primary text-primary-foreground"
+                            >
+                                Encargado
+                            </button>
+                            <button
+                                id="role-cocinero-btn"
+                                class="border-0 px-2.5 py-1.5 rounded-md font-bold cursor-pointer bg-transparent text-foreground"
+                            >
+                                Cocinero
+                            </button>
+                        </div>
+
+                        <button
+                            id="notif-btn"
+                            aria-label="Notificaciones"
+                            class="relative w-10 h-10 rounded-full bg-muted border-0 flex items-center justify-center cursor-pointer shrink-0"
+                        >
+                            <span id="icon-bell"></span>
+                            <span
+                                id="notif-dot"
+                                class="absolute -top-0.5 -right-0.5 w-4 h-4 rounded-full bg-destructive text-destructive-foreground text-[9px] font-extrabold items-center justify-center hidden"
+                                >0</span
+                            >
+                        </button>
+
+                        <div class="flex items-center gap-2">
+                            <img
+                                id="user-avatar"
+                                src=""
+                                alt="Foto de perfil"
+                                class="w-10 h-10 rounded-full border border-border object-cover"
+                            />
+                            <div class="leading-tight hidden sm:block">
+                                <p id="user-name" class="text-sm font-bold m-0">
+                                    Giulia Romano
+                                </p>
+                                <p
+                                    id="user-role"
+                                    class="text-xs m-0 text-muted-foreground"
+                                >
+                                    Encargada de inventario
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- panel de notificaciones -->
+                    <div
+                        id="notif-panel"
+                        class="hidden absolute right-4 top-[4.3rem] w-80 max-w-[88vw] z-40 rounded-2xl bg-card border border-border shadow-lg"
+                    >
+                        <div
+                            class="px-4 py-3.5 border-b border-border font-bold text-sm"
+                        >
+                            Notificaciones
+                        </div>
+                        <div
+                            id="notif-list"
+                            class="max-h-80 overflow-y-auto"
+                        ></div>
+                    </div>
+                </header>
+
+                <!-- CONTENT -->
+                <main class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8">
+                    <!-- ============ DASHBOARD ============ -->
+                    <section data-view="dashboard" class="view-active">
+                        <p class="text-sm text-muted-foreground m-0 mb-1">
+                            Buon giorno,
+                        </p>
+                        <h2 class="text-xl sm:text-2xl font-extrabold m-0 mb-6">
+                            <span id="greet-name">Giulia</span> — así está tu
+                            cocina hoy
+                        </h2>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
+                            <div
+                                class="bg-card border border-border rounded-2xl p-5 shadow-sm"
+                            >
+                                <div
+                                    class="flex items-center justify-between mb-3"
+                                >
+                                    <span
+                                        class="text-sm font-semibold text-muted-foreground"
+                                        >Insumos registrados</span
+                                    >
+                                    <div
+                                        class="w-9 h-9 rounded-lg bg-secondary text-secondary-foreground flex items-center justify-center"
+                                    >
+                                        <span id="icon-boxes"></span>
+                                    </div>
+                                </div>
+                                <p
+                                    id="metric-total"
+                                    class="text-3xl font-extrabold m-0"
+                                >
+                                    0
+                                </p>
+                            </div>
+                            <div
+                                class="bg-card border border-border rounded-2xl p-5 shadow-sm"
+                            >
+                                <div
+                                    class="flex items-center justify-between mb-3"
+                                >
+                                    <span
+                                        class="text-sm font-semibold text-muted-foreground"
+                                        >Bajo stock</span
+                                    >
+                                    <div
+                                        class="w-9 h-9 rounded-lg bg-destructive-bg text-destructive flex items-center justify-center"
+                                    >
+                                        <span id="icon-trend"></span>
+                                    </div>
+                                </div>
+                                <p
+                                    id="metric-low"
+                                    class="text-3xl font-extrabold m-0"
+                                >
+                                    0
+                                </p>
+                            </div>
+                            <div
+                                class="bg-card border border-border rounded-2xl p-5 shadow-sm"
+                            >
+                                <div
+                                    class="flex items-center justify-between mb-3"
+                                >
+                                    <span
+                                        class="text-sm font-semibold text-muted-foreground"
+                                        >Insumos disponibles</span
+                                    >
+                                    <div
+                                        class="w-9 h-9 rounded-lg bg-accent text-accent-foreground flex items-center justify-center"
+                                    >
+                                        <span id="icon-check"></span>
+                                    </div>
+                                </div>
+                                <p
+                                    id="metric-ok"
+                                    class="text-3xl font-extrabold m-0"
+                                >
+                                    0
+                                </p>
+                            </div>
+                        </div>
+
+                        <div
+                            class="bg-card border border-border rounded-2xl shadow-sm overflow-hidden"
+                        >
+                            <div
+                                class="px-5 py-4 border-b border-border flex items-center justify-between"
+                            >
+                                <h3 class="font-bold text-sm m-0">
+                                    Inventario reciente
+                                </h3>
+                                <button
+                                    data-nav="inventario"
+                                    class="border-0 bg-transparent text-primary font-bold text-sm cursor-pointer"
+                                >
+                                    Ver todo
+                                </button>
+                            </div>
+                            <div class="overflow-x-auto">
+                                <table
+                                    class="w-full border-collapse text-sm min-w-[480px]"
+                                >
+                                    <thead>
+                                        <tr
+                                            class="text-left text-muted-foreground"
+                                        >
+                                            <th
+                                                class="px-5 py-2.5 font-semibold"
+                                            >
+                                                Insumo
+                                            </th>
+                                            <th
+                                                class="px-5 py-2.5 font-semibold"
+                                            >
+                                                Categoría
+                                            </th>
+                                            <th
+                                                class="px-5 py-2.5 font-semibold"
+                                            >
+                                                Stock actual
+                                            </th>
+                                            <th
+                                                class="px-5 py-2.5 font-semibold"
+                                            >
+                                                Estado
+                                            </th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="recent-table-body"></tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </section>
+
+                    <!-- ============ INVENTARIO ============ -->
+                    <section data-view="inventario">
+                        <div class="flex flex-col sm:flex-row gap-3 mb-6">
+                            <div class="relative flex-1">
+                                <span
+                                    id="icon-search"
+                                    class="absolute left-3 top-1/2 -translate-y-1/2"
+                                ></span>
+                                <input
+                                    id="search-input"
+                                    type="text"
+                                    placeholder="Buscar insumo..."
+                                    class="w-full pl-10 pr-4 py-2.5 rounded-lg border border-input bg-card text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                />
+                            </div>
+                            <select
+                                id="category-filter"
+                                class="px-4 py-2.5 rounded-lg border border-input bg-card text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                            >
+                                <option value="">Todas las categorías</option>
+                            </select>
+                        </div>
+
+                        <div
+                            id="inventory-grid"
+                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4"
+                        ></div>
+                        <p
+                            id="inventory-empty"
+                            class="hidden text-center py-16 text-sm text-muted-foreground"
+                        >
+                            No se encontraron insumos con ese criterio.
+                        </p>
+                    </section>
+
+                    <!-- ============ DETALLE ============ -->
+                    <section data-view="detalle">
+                        <button
+                            data-nav="inventario"
+                            class="flex items-center justify-center gap-1.5 border-0 bg-transparent text-primary font-bold text-sm mb-4 cursor-pointer p-0"
+                        >
+                            <span id="icon-back"></span> Volver al inventario
+                        </button>
+                        <div id="detalle-content" class="max-w-2xl"></div>
+                    </section>
+
+                    <!-- ============ REGISTRAR ============ -->
+                    <section data-view="registrar">
+                        <h2 class="text-xl font-extrabold m-0 mb-1">
+                            Registrar insumo
+                        </h2>
+                        <p class="text-sm text-muted-foreground m-0 mb-6">
+                            Añade un nuevo producto al inventario de la cocina.
+                        </p>
+
+                        <form
+                            id="register-form"
+                            class="max-w-xl bg-card border border-border rounded-2xl p-6 shadow-sm flex flex-col gap-4"
+                        >
+                            <div>
+                                <label
+                                    class="block text-sm font-semibold mb-1.5"
+                                    >Nombre del insumo</label
+                                >
+                                <input
+                                    name="nombre"
+                                    type="text"
+                                    placeholder="Ej: Harina 00"
+                                    class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                />
+                                <p
+                                    class="field-error hidden text-xs text-destructive mt-1"
+                                ></p>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label
+                                        class="block text-sm font-semibold mb-1.5"
+                                        >Categoría</label
+                                    >
+                                    <select
+                                        name="categoria"
+                                        class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                    >
+                                        <option value="">Seleccionar...</option>
+                                    </select>
+                                    <p
+                                        class="field-error hidden text-xs text-destructive mt-1"
+                                    ></p>
+                                </div>
+                                <div>
+                                    <label
+                                        class="block text-sm font-semibold mb-1.5"
+                                        >Unidad</label
+                                    >
+                                    <select
+                                        name="unidad"
+                                        class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                    >
+                                        <option value="">Seleccionar...</option>
+                                        <option value="kg">
+                                            Kilogramos (kg)
+                                        </option>
+                                        <option value="g">Gramos (g)</option>
+                                        <option value="l">Litros (l)</option>
+                                        <option value="ml">
+                                            Mililitros (ml)
+                                        </option>
+                                        <option value="unidades">
+                                            Unidades
+                                        </option>
+                                    </select>
+                                    <p
+                                        class="field-error hidden text-xs text-destructive mt-1"
+                                    ></p>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label
+                                        class="block text-sm font-semibold mb-1.5"
+                                        >Cantidad inicial</label
+                                    >
+                                    <input
+                                        name="cantidad"
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder="0"
+                                        class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                    />
+                                    <p
+                                        class="field-error hidden text-xs text-destructive mt-1"
+                                    ></p>
+                                </div>
+                                <div>
+                                    <label
+                                        class="block text-sm font-semibold mb-1.5"
+                                        >Stock mínimo</label
+                                    >
+                                    <input
+                                        name="stockMinimo"
+                                        type="number"
+                                        min="0"
+                                        step="0.1"
+                                        placeholder="0"
+                                        class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                    />
+                                    <p
+                                        class="field-error hidden text-xs text-destructive mt-1"
+                                    ></p>
+                                </div>
+                            </div>
+                            <div>
+                                <label
+                                    class="block text-sm font-semibold mb-1.5"
+                                    >Proveedor</label
+                                >
+                                <input
+                                    name="proveedor"
+                                    type="text"
+                                    placeholder="Ej: Distribuidora Toscana"
+                                    class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                                />
+                                <p
+                                    class="field-error hidden text-xs text-destructive mt-1"
+                                ></p>
+                            </div>
+
+                            <div
+                                id="form-feedback"
+                                class="hidden text-sm px-3.5 py-2.5 rounded-lg"
+                            ></div>
+
+                            <div class="flex gap-3 flex-wrap">
+                                <button
+                                    type="submit"
+                                    class="bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm px-5 py-2.5 rounded-lg border-0 cursor-pointer"
+                                >
+                                    Registrar insumo
+                                </button>
+                                <button
+                                    type="reset"
+                                    class="bg-muted text-foreground font-bold text-sm px-5 py-2.5 rounded-lg border-0 cursor-pointer"
+                                >
+                                    Limpiar
+                                </button>
+                            </div>
+                        </form>
+                    </section>
+
+                    <!-- ============ ALERTAS ============ -->
+                    <section data-view="alertas">
+                        <h2 class="text-xl font-extrabold m-0 mb-1">
+                            Alertas de stock
+                        </h2>
+                        <p class="text-sm text-muted-foreground m-0 mb-6">
+                            Insumos por debajo del stock mínimo definido.
+                        </p>
+                        <div
+                            id="alerts-grid"
+                            class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4"
+                        ></div>
+                        <div id="alerts-empty" class="hidden text-center py-16">
+                            <span id="icon-check-big"></span>
+                            <p
+                                class="text-sm font-semibold text-muted-foreground mt-2.5"
+                            >
+                                Todo el inventario está por encima del stock
+                                mínimo.
+                            </p>
+                        </div>
+                    </section>
+                </main>
+            </main>
+        </div>
+
+        <!-- ============ MODAL: ACTUALIZAR CANTIDAD ============ -->
+        <div
+            id="modal-update"
+            class="modal-backdrop fixed inset-0 z-[60] bg-overlay items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-update-title"
+                class="w-full max-w-md bg-card rounded-t-2xl sm:rounded-2xl max-h-[92vh] overflow-y-auto"
+            >
+                <div
+                    class="flex items-center justify-between px-5 py-4 border-b border-border"
+                >
+                    <h3 id="modal-update-title" class="font-bold text-sm m-0">
+                        Actualizar cantidad
+                    </h3>
+                    <button
+                        onclick="closeModal('modal-update')"
+                        aria-label="Cerrar"
+                        class="border-0 bg-transparent cursor-pointer"
+                    >
+                        <span id="icon-x1"></span>
+                    </button>
+                </div>
+                <div class="p-5 flex flex-col gap-4">
+                    <p class="text-sm m-0">
+                        <span class="text-muted-foreground">Insumo:</span>
+                        <span id="update-item-name" class="font-bold"></span>
+                    </p>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-1.5"
+                            >Tipo de movimiento</label
+                        >
+                        <div class="grid grid-cols-2 gap-2">
+                            <button
+                                type="button"
+                                id="btn-entrada"
+                                class="movement-btn flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-bold border-2 border-border bg-transparent cursor-pointer"
+                                onclick="setMovement('entrada')"
+                            >
+                                <span id="icon-down"></span> Entrada
+                            </button>
+                            <button
+                                type="button"
+                                id="btn-salida"
+                                class="movement-btn flex items-center justify-center gap-1.5 py-2.5 rounded-lg text-sm font-bold border-2 border-border bg-transparent cursor-pointer"
+                                onclick="setMovement('salida')"
+                            >
+                                <span id="icon-up"></span> Salida
+                            </button>
+                        </div>
+                        <p class="text-xs text-muted-foreground mt-1.5 mb-0">
+                            Entrada = reabastecimiento. Salida = consumo en
+                            cocina.
+                        </p>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold mb-1.5"
+                            >Cantidad</label
+                        >
+                        <input
+                            id="update-qty-input"
+                            type="number"
+                            min="0"
+                            step="0.1"
+                            placeholder="0"
+                            class="w-full px-3.5 py-2.5 rounded-lg border border-input text-sm focus:outline-2 focus:outline-ring focus:outline-offset-1"
+                        />
+                        <p
+                            id="update-qty-err"
+                            class="field-error hidden text-xs text-destructive mt-1"
+                        ></p>
+                    </div>
+
+                    <p class="text-sm bg-muted rounded-lg px-3.5 py-2.5 m-0">
+                        Stock actual:
+                        <span id="update-current-qty" class="font-bold"></span>
+                    </p>
+                </div>
+                <div class="flex gap-3 px-5 py-4 border-t border-border">
+                    <button
+                        onclick="confirmUpdate()"
+                        class="flex-1 bg-primary hover:bg-primary-hover text-primary-foreground font-bold text-sm py-2.5 rounded-lg border-0 cursor-pointer"
+                    >
+                        Confirmar
+                    </button>
+                    <button
+                        onclick="closeModal('modal-update')"
+                        class="flex-1 bg-muted text-foreground font-bold text-sm py-2.5 rounded-lg border-0 cursor-pointer"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- ============ MODAL: CONFIRMAR ELIMINACIÓN ============ -->
+        <div
+            id="modal-delete"
+            class="modal-backdrop fixed inset-0 z-[60] bg-overlay items-end sm:items-center justify-center p-0 sm:p-4"
+        >
+            <div
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="modal-delete-title"
+                class="w-full max-w-sm bg-card rounded-t-2xl sm:rounded-2xl p-5"
+            >
+                <div
+                    class="w-11 h-11 rounded-full bg-destructive-bg flex items-center justify-center mb-3.5"
+                >
+                    <span id="icon-trash-big"></span>
+                </div>
+                <h3 id="modal-delete-title" class="font-bold text-sm m-0 mb-1">
+                    Eliminar insumo
+                </h3>
+                <p class="text-sm text-muted-foreground m-0 mb-5">
+                    ¿Confirmas que deseas eliminar
+                    <span
+                        id="delete-item-name"
+                        class="font-bold text-foreground"
+                    ></span>
+                    del inventario? Esta acción no se puede deshacer.
+                </p>
+                <div class="flex gap-3">
+                    <button
+                        onclick="confirmDelete()"
+                        class="flex-1 bg-destructive-bg text-destructive font-bold text-sm py-2.5 rounded-lg border-0 cursor-pointer"
+                    >
+                        Eliminar
+                    </button>
+                    <button
+                        onclick="closeModal('modal-delete')"
+                        class="flex-1 bg-muted text-foreground font-bold text-sm py-2.5 rounded-lg border-0 cursor-pointer"
+                    >
+                        Cancelar
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            id="toast"
+            class="hidden fixed left-4 right-4 sm:left-auto sm:right-6 sm:max-w-xs bottom-4 sm:bottom-6 z-[70] bg-foreground text-primary-foreground text-sm font-semibold px-4 py-3 rounded-xl shadow-lg items-center gap-2"
+        ></div>
+
+        <script src="js/app.js"></script>
+    </body>
+</html>

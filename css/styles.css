@@ -1,0 +1,251 @@
+/* ==========================================================================
+   CUCINA INVENTORY — variables de diseño (design tokens)
+   Única fuente de verdad de la paleta y la tipografía del proyecto.
+
+   Estas variables se exponen a Tailwind como utilidades (bg-primary,
+   text-muted-foreground, border-border, etc.) a través del bloque
+   `@theme` que vive en index.html (ver comentario ahí: Tailwind Play CDN
+   solo puede leer configuración de tema desde un <style> inline, no desde
+   una hoja de estilos externa). Ese bloque NO define colores nuevos: solo
+   les pone nombre de utilidad a los valores declarados aquí abajo.
+   ========================================================================== */
+
+:root {
+    /* superficie / texto */
+    --background: #f8f5f0;
+    --foreground: #3e2723;
+    --card: #ffffff;
+
+    /* marca / acciones */
+    --primary: #2e7d32;
+    --primary-hover: #276b2b;
+    --primary-foreground: #ffffff;
+
+    /* estado positivo / disponible */
+    --secondary: #e8f5e9;
+    --secondary-foreground: #1b5e20;
+
+    /* neutros */
+    --muted: #f0e9e0;
+    --muted-foreground: #6d4c41;
+    --accent: #c8e6c9;
+    --accent-foreground: #1b5e20;
+
+    /* estado de alerta / bajo stock / eliminar */
+    --destructive: #c62828;
+    --destructive-foreground: #ffffff;
+    --destructive-bg: #fbe4e4;
+
+    /* bordes / foco */
+    --border: #e0d6c9;
+    --input: #e0d6c9;
+    --ring: #2e7d32;
+
+    /* sidebar */
+    --sidebar: #f0e9e0;
+    --sidebar-border: #e0d6c9;
+
+    /* overlay de fondos oscurecidos (backdrop de sidebar y modales).
+       Antes vivía hardcodeado en el HTML como bg-[#3e2723]/45; ahora
+       sale del mismo --foreground para que si la paleta cambia, el
+       overlay cambie con ella. */
+    --overlay: color-mix(in srgb, var(--foreground) 45%, transparent);
+
+    /* forma */
+    --radius: 0.5rem;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    height: 100%;
+}
+
+body {
+    margin: 0;
+    font-family: 'Montserrat', ui-sans-serif, sans-serif, system-ui;
+    background: var(--background);
+    color: var(--foreground);
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+    height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 8px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+/* ---------- view switching ---------- */
+[data-view] {
+    display: none;
+}
+
+[data-view].view-active {
+    display: block;
+    animation: fadeIn .18s ease;
+}
+
+@keyframes fadeIn {
+    from {
+        opacity: 0;
+        transform: translateY(4px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    * {
+        animation: none !important;
+        transition: none !important;
+    }
+}
+
+/* ---------- sidebar off-canvas (mobile-first) ----------
+   Por defecto (mobile) el sidebar vive fuera de pantalla y se desliza con
+   .open. A partir de 768px (breakpoint "md" de Tailwind, el mismo que usan
+   las clases md:hidden / md:static del HTML) el sidebar queda fijo y el
+   backdrop deja de existir. Se usa 768px acá para que coincida exactamente
+   con "md" y no quede una franja intermedia donde ninguno de los dos
+   comportamientos aplica. */
+.sidebar {
+    transform: translateX(-100%);
+    transition: transform .22s ease;
+}
+
+.sidebar.open {
+    transform: translateX(0);
+}
+
+.sidebar-backdrop {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .2s ease;
+}
+
+.sidebar-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+}
+
+@media (min-width: 768px) {
+    .sidebar {
+        position: static !important;
+        transform: none !important;
+    }
+
+    .sidebar-backdrop {
+        display: none !important;
+    }
+}
+
+/* ---------- modal ---------- */
+.modal-backdrop {
+    display: none;
+}
+
+.modal-backdrop.open {
+    display: flex;
+}
+
+/* ---------- nav-link: borde izquierdo en vez de fondo completo ---------- */
+.nav-link {
+    color: var(--muted-foreground);
+    border-left-color: transparent;
+    transition: background-color .15s ease, color .15s ease, border-color .15s ease;
+}
+
+.nav-link:hover {
+    background: color-mix(in srgb, var(--primary) 8%, transparent);
+    color: var(--foreground);
+}
+
+.nav-link.active {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+    border-left-color: var(--primary);
+}
+
+/* ---------- tarjetas de insumo ---------- */
+.card-hover {
+    transition: transform .15s ease, box-shadow .15s ease;
+}
+
+.card-hover:active {
+    transform: scale(.98);
+}
+
+@media (hover: hover) {
+    .card-hover:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 20px -8px rgba(62, 39, 35, 0.25);
+    }
+}
+
+.icon-tile {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 10px;
+    flex-shrink: 0;
+}
+
+/* ---------- estados de stock ---------- */
+.status-chip {
+    font-size: 11px;
+    font-weight: 700;
+    padding: 3px 10px;
+    border-radius: 999px;
+    white-space: nowrap;
+    letter-spacing: .01em;
+}
+
+.status-disponible {
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+}
+
+.status-bajo {
+    background: var(--destructive-bg);
+    color: var(--destructive);
+}
+
+/* ---------- barra de progreso ---------- */
+.prog-track {
+    height: 10px;
+    border-radius: 999px;
+    background: var(--muted);
+    overflow: hidden;
+}
+
+.prog-bar {
+    height: 100%;
+    border-radius: 999px;
+    transition: width .3s ease;
+}
+
+/* ---------- selector de movimiento (entrada/salida) ---------- */
+.movement-btn.selected-entrada {
+    border-color: var(--primary);
+    background: var(--secondary);
+    color: var(--secondary-foreground);
+}
+
+.movement-btn.selected-salida {
+    border-color: var(--destructive);
+    background: var(--destructive-bg);
+    color: var(--destructive);
+}
