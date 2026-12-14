@@ -295,16 +295,18 @@ function navigate(view) {
         .classList.add("view-active");
     document
         .querySelectorAll(".nav-link[data-nav]")
-        .forEach((el) =>
-            el.classList.toggle("active", el.dataset.nav === view),
-        );
+        .forEach((el) => {
+            const isCurrent = el.dataset.nav === view;
+            el.classList.toggle("active", isCurrent);
+            el.setAttribute("aria-current", isCurrent ? "page" : "false");
+        });
     document.getElementById("topbar-title").textContent = TITLES[view];
     document.getElementById("notif-panel").classList.add("hidden");
     closeSidebar();
     if (view === "dashboard") renderDashboard();
     if (view === "inventario") renderInventoryGrid();
     if (view === "alertas") renderAlerts();
-    document.querySelector("main").scrollTo(0, 0);
+    document.getElementById("content").scrollTo(0, 0);
 }
 document
     .querySelectorAll("[data-nav]")
@@ -330,7 +332,9 @@ document
     .addEventListener("click", closeSidebar);
 document
     .getElementById("logout-btn")
-    .addEventListener("click", () => alert("Sesión cerrada (simulación)."));
+    .addEventListener("click", () => {
+        loginScreen.classList.remove("hidden");
+    });
 
 /* ---------- ROLES ---------- */
 function setRole(role) {
@@ -346,19 +350,17 @@ function setRole(role) {
     cBtn.classList.toggle("bg-transparent", isEncargado);
 
     document.getElementById("user-name").textContent = isEncargado
-        ? "Giulia Romano"
+        ? "Evelyc Pacheco"
         : "Marco Esposito";
     document.getElementById("user-role").textContent = isEncargado
-        ? "Encargada de inventario"
+        ? "Jefa de inventario"
         : "Cocinero";
     document.getElementById("greet-name").textContent = isEncargado
-        ? "Giulia"
+        ? "Evelyc"
         : "Marco";
-    // El parámetro backgroundColor de Dicebear es una URL externa (no puede
-    // leer var()), por eso queda en hex — pero se mantiene igual al valor
-    // de --accent en styles.css a propósito, para no desentonar con la UI.
+
     document.getElementById("user-avatar").src =
-        `https://api.dicebear.com/7.x/avataaars/svg?seed=${isEncargado ? "Giulia" : "Marco"}&backgroundColor=c8e6c9`;
+        `https://api.dicebear.com/7.x/avataaars/svg?seed=${isEncargado ? "Evelyc" : "Marco"}&backgroundColor=c8e6c9`;
 
     document
         .querySelectorAll('[data-role-gate="encargado"]')
@@ -383,6 +385,37 @@ document
 document
     .getElementById("role-cocinero-btn")
     .addEventListener("click", () => setRole("cocinero"));
+
+/* ---------- LOGIN ---------- */
+const USERS = {
+    evelyc: { pass: "1234", role: "encargado" },
+    marco: { pass: "1234", role: "cocinero" },
+};
+const loginScreen = document.getElementById("login-screen");
+
+document.getElementById("login-form").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const user = document
+        .getElementById("login-user")
+        .value.trim()
+        .toLowerCase();
+    const pass = document.getElementById("login-pass").value;
+    const err = document.getElementById("login-error");
+    const found = USERS[user];
+
+    if (!found || found.pass !== pass) {
+        err.textContent =
+            "Usuario o contraseña incorrectos. Inténtalo de nuevo.";
+        err.classList.remove("hidden");
+        return;
+    }
+
+    err.classList.add("hidden");
+    e.target.reset();
+    loginScreen.classList.add("hidden");
+    setRole(found.role);
+    navigate("dashboard");
+});
 
 /* ---------- NOTIFICACIONES ---------- */
 document.getElementById("notif-btn").addEventListener("click", () => {
@@ -433,7 +466,7 @@ function renderDashboard() {
     document.getElementById("recent-table-body").innerHTML = recent
         .map((i) => {
             const meta = STATUS_META[getStatus(i)];
-            return `<tr class="border-t border-border cursor-pointer hover:bg-muted" onclick="openDetail(${i.id})">
+            return `<tr class="border-t border-border cursor-pointer hover:bg-muted" role="button" tabindex="0" aria-label="Ver detalle de ${i.nombre}" onclick="openDetail(${i.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetail(${i.id})}">
         <td class="px-5 py-3 font-semibold">${i.nombre}</td>
         <td class="px-5 py-3 text-muted-foreground">${i.categoria}</td>
         <td class="px-5 py-3">${fmtQty(i)}</td>
@@ -461,7 +494,7 @@ function populateCategorySelects() {
 }
 function itemCardHTML(item) {
     const meta = STATUS_META[getStatus(item)];
-    return `<div class="card-hover bg-card border border-border rounded-2xl p-4 flex gap-3.5 shadow-sm cursor-pointer overflow-hidden" onclick="openDetail(${item.id})">
+    return `<div class="card-hover bg-card border border-border rounded-2xl p-4 flex gap-3.5 shadow-sm cursor-pointer overflow-hidden" role="button" tabindex="0" aria-label="Ver detalle de ${item.nombre}" onclick="openDetail(${item.id})" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();openDetail(${item.id})}">
       <div class="icon-tile w-14 h-14 shrink-0">${SVG.box}</div>
       <div class="min-w-0 flex-1">
         <div class="flex flex-wrap items-start gap-x-2 gap-y-1 mb-0.5">
@@ -761,3 +794,10 @@ mountIcons();
 populateCategorySelects();
 setRole("encargado");
 navigate("dashboard");
+
+document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+        closeModal("modal-update");
+        closeModal("modal-delete");
+    }
+});
